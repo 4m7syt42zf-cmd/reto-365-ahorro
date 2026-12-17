@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Mi reto de ahorro 2027</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;
+ background:#101827;color:#f4f6fb;
+ font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+}
+main{max-width:650px;margin:auto}
+h1{font-size:27px;margin-bottom:5px}
+h2{font-size:19px}
+.sub,.muted{color:#9ba9bd}
+.card{
+ background:#1b2739;border:1px solid #2b3a50;
+ border-radius:20px;padding:20px;margin:17px 0;
+}
+.amount{font-size:43px;font-weight:800;color:#4ade80;margin:12px 0}
+.bar{height:12px;background:#344258;border-radius:20px;overflow:hidden;margin:16px 0}
+.fill{height:100%;width:0;background:#4ade80;transition:.3s}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#25344a;border-radius:14px;padding:15px}
+.stat strong{display:block;font-size:22px;margin-bottom:5px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+button{
+ background:#33445c;color:white;border:0;
+ padding:12px 15px;border-radius:12px;font-size:14px;
+}
+.month{margin-top:27px}
+.days{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.day{
+ background:#1b2739;border:1px solid #2b3a50;
+ border-radius:13px;padding:12px 9px;
+}
+.day.done{border-color:#4ade80;background:#17352f}
+.day strong{display:block;font-size:14px}
+.day small{display:block;color:#aab7c8;margin:6px 0;font-size:12px}
+.day label{display:flex;align-items:center;gap:5px;font-size:12px}
+input{accent-color:#4ade80;width:17px;height:17px}
+.note{font-size:12px;color:#9ba9bd;line-height:1.6}
+@media(min-width:520px){.days{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+
+<body>
+<main>
+<h1>💰 Mi reto de ahorro</h1>
+<p class="sub">365 días · 1 enero – 31 diciembre 2027</p>
+
+<section class="card">
+ <div class="muted">DINERO AHORRADO</div>
+ <div class="amount" id="saved">0,00 €</div>
+ <div class="bar"><div class="fill" id="fill"></div></div>
+ <div class="muted" id="progress">0 de 365 días completados</div>
+
+ <div class="stats" style="margin-top:18px">
+  <div class="stat">
+   <strong id="remaining">667,95 €</strong>
+   <span class="muted">Te queda</span>
+  </div>
+  <div class="stat">
+   <strong id="count">0 / 365</strong>
+   <span class="muted">Días completados</span>
+  </div>
+ </div>
+</section>
+
+<div class="actions">
+ <button onclick="goToday()">📅 Ir al día de hoy</button>
+ <button onclick="resetChallenge()">Reiniciar progreso</button>
+</div>
+
+<div id="calendar"></div>
+
+<section class="card">
+ <h2>🎯 Mi objetivo final</h2>
+ <div class="amount" style="font-size:32px">667,95 €</div>
+ <p class="note">
+ Cada día ahorrarás un céntimo más que el día anterior.
+ Marca la casilla cuando hayas apartado ese dinero.
+ Tu progreso se guarda en este dispositivo.
+ </p>
+</section>
+</main>
+
+<script>
+const KEY="reto365ahorro2027";
+let checked=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+const euro=n=>n.toLocaleString("es-ES",{
+ style:"currency",currency:"EUR"
+});
+
+function render(){
+ const count=checked.length;
+ const saved=checked.reduce((s,n)=>s+n/100,0);
+
+ document.getElementById("saved").textContent=euro(saved);
+ document.getElementById("remaining").textContent=euro(667.95-saved);
+ document.getElementById("count").textContent=count+" / 365";
+ document.getElementById("progress").textContent=count+" de 365 días completados";
+ document.getElementById("fill").style.width=(count/365*100)+"%";
+
+ const calendar=document.getElementById("calendar");
+ calendar.innerHTML="";
+
+ for(let m=0;m<12;m++){
+  const section=document.createElement("section");
+  section.className="month";
+
+  const heading=document.createElement("h2");
+  heading.textContent=new Date(2027,m,1).toLocaleDateString("es-ES",{month:"long"});
+  section.appendChild(heading);
+
+  const days=document.createElement("div");
+  days.className="days";
+
+  for(let i=1;i<=new Date(2027,m+1,0).getDate();i++){
+   const day=Math.round((new Date(2027,m,i)-new Date(2027,0,1))/86400000)+1;
+   const done=checked.includes(day);
+   const date=new Date(2027,m,i).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"});
+
+   const box=document.createElement("div");
+   box.className="day"+(done?" done":"");
+   box.id="day-"+day;
+
+   const title=document.createElement("strong");
+   title.textContent="Día "+day;
+
+   const detail=document.createElement("small");
+   detail.textContent=date+" · "+euro(day/100);
+
+   const label=document.createElement("label");
+   const input=document.createElement("input");
+   input.type="checkbox";
+   input.checked=done;
+   input.addEventListener("change",()=>toggle(day,input.checked));
+
+   label.append(input,document.createTextNode("Ahorrado"));
+   box.append(title,detail,label);
+   days.appendChild(box);
+  }
+
+  section.appendChild(days);
+  calendar.appendChild(section);
+ }
+}
+
+function toggle(day,value){
+ if(value&&!checked.includes(day))checked.push(day);
+ if(!value)checked=checked.filter(n=>n!==day);
+ localStorage.setItem(KEY,JSON.stringify(checked));
+ render();
+}
+
+function goToday(){
+ const now=new Date();
+ if(now.getFullYear()!==2027){
+  alert("El reto empieza el 1 de enero de 2027.");
+  return;
+ }
+ const day=Math.floor((now-new Date(2027,0,1))/86400000)+1;
+ document.getElementById("day-"+day)?.scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+function resetChallenge(){
+ if(confirm("¿Seguro que quieres borrar todo tu progreso?")){
+  checked=[];
+  localStorage.removeItem(KEY);
+  render();
+ }
+}
+
+render();
+</script>
+</body>
+</html>
